@@ -1,0 +1,218 @@
+// LSBU AI Foundry - database schema (Prisma 7 + PostgreSQL)
+// The database URL is set in prisma.config.ts (from the DATABASE_URL environment variable).
+// Allowed values for status/role/category fields are checked in the API (src/lib/constants.js)
+// and by CHECK constraints in the migration SQL.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Department {
+  id            Int           @id @default(autoincrement())
+  name          String        @unique
+  createdAt     DateTime      @default(now())
+  users         User[]
+  opportunities Opportunity[]
+
+  @@map("departments")
+}
+
+model User {
+  id           Int         @id @default(autoincrement())
+  name         String
+  email        String      @unique
+  passwordHash String
+  role         String      @default("requester") // requester | engineer | admin
+  jobTitle     String?
+  isActive     Boolean     @default(true)
+  departmentId Int?
+  department   Department? @relation(fields: [departmentId], references: [id])
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  requestedOpportunities Opportunity[]           @relation("OpportunityRequester")
+  assignedOpportunities  Opportunity[]           @relation("OpportunityAssignee")
+  assessments            OpportunityAssessment[]
+  managedProjects        Project[]               @relation("ProjectManager")
+  engineeredProjects     Project[]               @relation("ProjectEngineer")
+  tasks                  ProjectTask[]
+  projectUpdates         ProjectUpdate[]
+  benefits               Benefit[]
+  notifications          Notification[]
+  activityLogs           ActivityLog[]
+
+  @@map("users")
+}
+
+model Opportunity {
+  id                  Int                     @id @default(autoincrement())
+  reference           String                  @unique
+  title               String
+  problem             String
+  currentProcess      String
+  proposedImprovement String
+  expectedBenefits    String
+  estimatedTimeSaved  Float? // hours saved per month
+  priority            String // Low | Medium | High | Critical
+  category            String
+  supportingInfo      String?
+  status              String                  @default("Submitted")
+  decisionNote        String?
+  requesterName       String
+  requesterEmail      String
+  departmentId        Int
+  department          Department              @relation(fields: [departmentId], references: [id])
+  requesterId         Int
+  requester           User                    @relation("OpportunityRequester", fields: [requesterId], references: [id])
+  assigneeId          Int?
+  assignee            User?                   @relation("OpportunityAssignee", fields: [assigneeId], references: [id])
+  submittedAt         DateTime                @default(now())
+  updatedAt           DateTime                @updatedAt
+  assessments         OpportunityAssessment[]
+  project             Project?
+
+  @@index([status])
+  @@index([departmentId])
+  @@index([requesterId])
+  @@map("opportunities")
+}
+
+model OpportunityAssessment {
+  id                   Int         @id @default(autoincrement())
+  opportunityId        Int
+  opportunity          Opportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  assessorId           Int
+  assessor             User        @relation(fields: [assessorId], references: [id])
+  strategicAlignment   Int
+  expectedBenefit      Int
+  technicalComplexity  Int
+  resourceRequirements Int
+  speedToValue         Int
+  overallScore         Int
+  recommendation       String // Approve | Reject | Request more information | Defer
+  technicalNotes       String?
+  comments             String?
+  createdAt            DateTime    @default(now())
+
+  @@index([opportunityId])
+  @@map("opportunity_assessments")
+}
+
+model Project {
+  id            Int                @id @default(autoincrement())
+  opportunityId Int                @unique
+  opportunity   Opportunity        @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  name          String
+  description   String
+  managerId     Int?
+  manager       User?              @relation("ProjectManager", fields: [managerId], references: [id])
+  engineerId    Int?
+  engineer      User?              @relation("ProjectEngineer", fields: [engineerId], references: [id])
+  startDate     DateTime?          @db.Date
+  targetDate    DateTime?          @db.Date
+  progress      Int                @default(0)
+  status        String             @default("Approved") // Approved | Planning | In Progress | Testing | Completed | On Hold
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+  tasks         ProjectTask[]
+  milestones    ProjectMilestone[]
+  updates       ProjectUpdate[]
+  benefits      Benefit[]
+
+  @@map("projects")
+}
+
+model ProjectTask {
+  id         Int       @id @default(autoincrement())
+  projectId  Int
+  project    Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  title      String
+  status     String    @default("To do") // To do | In progress | Done
+  assigneeId Int?
+  assignee   User?     @relation(fields: [assigneeId], references: [id])
+  dueDate    DateTime? @db.Date
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@index([projectId])
+  @@map("project_tasks")
+}
+
+model ProjectMilestone {
+  id        Int       @id @default(autoincrement())
+  projectId Int
+  project   Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  title     String
+  dueDate   DateTime? @db.Date
+  completed Boolean   @default(false)
+  createdAt DateTime  @default(now())
+
+  @@index([projectId])
+  @@map("project_milestones")
+}
+
+model ProjectUpdate {
+  id        Int      @id @default(autoincrement())
+  projectId Int
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  authorId  Int
+  author    User     @relation(fields: [authorId], references: [id])
+  message   String
+  progress  Int?
+  createdAt DateTime @default(now())
+
+  @@index([projectId])
+  @@map("project_updates")
+}
+
+model Benefit {
+  id              Int       @id @default(autoincrement())
+  projectId       Int
+  project         Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  category        String // Efficiency | Financial | Service | Risk Reduction | Data | Strategic
+  description     String
+  estimatedValue  Float
+  realisedValue   Float?
+  unit            String // Hours per year | GBP per year | Percentage | Count
+  measurementDate DateTime? @db.Date
+  evidence        String?
+  responsibleId   Int?
+  responsible     User?     @relation(fields: [responsibleId], references: [id])
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([projectId])
+  @@map("benefits")
+}
+
+model Notification {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      String
+  message   String
+  link      String?
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([userId, isRead])
+  @@map("notifications")
+}
+
+model ActivityLog {
+  id         Int      @id @default(autoincrement())
+  userId     Int?
+  user       User?    @relation(fields: [userId], references: [id])
+  action     String
+  entityType String
+  entityId   Int?
+  details    String?
+  createdAt  DateTime @default(now())
+
+  @@index([entityType, entityId])
+  @@map("activity_logs")
+}

@@ -1,0 +1,14 @@
+{
+  "name": "lsbu-ai-foundry",
+  "private": true,
+  "description": "LSBU AI Foundry project management system (CSI_6_ICT coursework)",
+  "scripts": {
+    "install:all": "cd backend && npm install && cd ../frontend && npm install",
+    "dev:api": "cd backend && npm run dev",
+    "dev:web": "cd frontend && npm run dev",
+    "build": "cd frontend && npm run build",
+    "start": "cd backend && npm start",
+    "test": "cd backend && npm test"
+  },
+  "engines": { "node": ">=20.19" }
+}

@@ -1,0 +1,30 @@
+@import "tailwindcss";
+
+/* LSBU-inspired palette: dark navy, white, red accents, light grey. No official logos are used. */
+@theme {
+  --color-navy-950: #061224;
+  --color-navy-900: #0b1f3a;
+  --color-navy-800: #132c52;
+  --color-navy-700: #1d3b69;
+  --color-navy-600: #2c5090;
+  --color-navy-100: #e5ebf4;
+  --color-navy-50: #f2f5fa;
+  --color-brand: #c8102e;
+  --color-brand-dark: #a10c24;
+  --color-brand-50: #fdecee;
+  --font-sans: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+@layer base {
+  html { -webkit-font-smoothing: antialiased; }
+  body { @apply bg-slate-100 text-slate-800; }
+  :focus-visible { outline: 3px solid var(--color-brand); outline-offset: 2px; }
+}
+
+/* thin scrollbars on the kanban board */
+.scroll-thin::-webkit-scrollbar { height: 8px; width: 8px; }
+.scroll-thin::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 8px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

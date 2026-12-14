@@ -1,0 +1,19 @@
+# Render Blueprint: one web service runs the Express API and serves the built React app.
+# The database is external (Neon free Postgres recommended). Paste its URL into DATABASE_URL when Render asks.
+services:
+  - type: web
+    name: lsbu-ai-foundry
+    runtime: node
+    plan: free
+    buildCommand: cd frontend && npm install --include=dev && npm run build && cd ../backend && npm install --include=dev
+    startCommand: cd backend && npx prisma migrate deploy && node prisma/seed.js && node src/server.js
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 8h
